@@ -1,0 +1,337 @@
+﻿@model List<Emergency_R_S.Models.Emergency>
+@using Emergency_R_S.Models
+
+@{
+    Layout = null;
+    var teams = (List<Team>)ViewBag.Teams;
+    var availableTeams = (List<Team>)ViewBag.AvailableTeams;
+    var users = (List<User>)ViewBag.Users;
+    var userName = (string)ViewBag.UserName;
+    var userEmail = (string)ViewBag.UserEmail;
+    var userRole = (string)ViewBag.UserRole;
+}
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard | ERS</title>
+    <link rel="stylesheet" href="~/css/site.css">
+    <link rel="stylesheet" href="~/css/dashboard.css">
+</head>
+
+<body>
+    <div class="app-container">
+        <aside class="sidebar">
+            <div class="logo">
+                <span class="plus-icon">+</span>
+                <h1>ERS</h1>
+            </div>
+            <nav class="nav-menu">
+                <a href="#" class="nav-link active" data-tab="dashboard">Dashboard</a>
+                <a href="#" class="nav-link" data-tab="emergencies">Emergencies</a>
+                <a href="#" class="nav-link" data-tab="teams">Teams</a>
+            </nav>
+            <div class="user-profile">
+                <div class="user-info" id="openProfileBtn" style="cursor: pointer;">
+                    <strong>@userName</strong>
+                    <small>@userRole</small>
+                </div>
+                <a asp-controller="Auth" asp-action="Logout" class="logout-link">Logout</a>
+            </div>
+        </aside>
+
+        <div class="modal-overlay" id="profileModal">
+            <div class="modal-card">
+                <h2>Profile</h2>
+                <div style="margin: 20px 0; text-align: left;">
+                    <p><strong>Full Name:</strong> @userName</p>
+                    <p><strong>Email:</strong> @userEmail</p>
+                    <p><strong>Role:</strong> @userRole</p>
+                    <p><strong>Status:</strong> Active</p>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-secondary" id="closeProfileBtn">Close</button>
+                </div>
+            </div>
+        </div>
+
+        <main class="main-content">
+            <header class="top-header">
+                <div>
+                    <h2 id="pageTitle">Admin Dashboard</h2>
+                    <p class="welcome-text">Welcome back, @userName</p>
+                </div>
+                <div style="display: flex; gap: 10px;">
+                    <button type="button" class="btn btn-primary" id="openTeamModalBtn" style="display: none;">+ Add Team</button>
+                    <button type="button" class="btn btn-primary" id="openModalBtn">+ Add Emergency</button>
+                </div>
+            </header>
+
+            <section class="stats-grid">
+                <div class="stat-card">
+                    <span class="stat-number">@(ViewBag.TotalEmergencies ?? Model.Count)</span>
+                    <span class="stat-label">Total emergencies</span>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-number text-success">@(ViewBag.ResolvedCount ?? Model.Count(e => e.Status == "Resolved"))</span>
+                    <span class="stat-label">Resolved</span>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-number">@(ViewBag.TeamsCount ?? teams.Count)</span>
+                    <span class="stat-label">Teams</span>
+                </div>
+            </section>
+
+            <section class="card-section" id="emergenciesSection">
+                <h3>Recent emergencies</h3>
+
+                <form asp-controller="Admin" asp-action="Index" method="get" class="search-bar-form">
+                    <input type="text" name="s" value="@ViewBag.CurrentSearch" class="search-bar-input"
+                           placeholder="Search by description, location, type, status, or team..." />
+                    <button type="submit" class="btn btn-primary">Search</button>
+                    @if (!string.IsNullOrEmpty(ViewBag.CurrentSearch as string))
+                    {
+                        <a asp-controller="Admin" asp-action="Index" class="btn btn-secondary" style="text-decoration:none;">Clear</a>
+                    }
+                </form>
+
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>EMERGENCY</th>
+                            <th>TYPE</th>
+                            <th>STATUS</th>
+                            <th>TEAM</th>
+                            <th>ACTIONS</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (Model.Any())
+                        {
+                            @foreach (var item in Model)
+                            {
+                                <tr>
+                                    <td>
+                                        <strong>@item.Description</strong>
+                                        <div style="font-size: 12px; color: #9ca3af; margin-top: 2px;">@item.Location</div>
+                                    </td>
+                                    <td>
+                                        <span class="pill-badge type-@item.Type?.ToLower()">@item.Type</span>
+                                    </td>
+                                    <td>
+                                        <span class="pill-badge status-@item.Status?.ToLower().Replace(" ", "-")">@item.Status</span>
+                                    </td>
+                                    <td>@(item.Team != null ? item.Team.Name : "—")</td>
+                                    <td class="actions">
+                                        @if (item.Status != "Resolved")
+                                        {
+                                            @if (item.TeamId == null)
+                                            {
+                                                <button type="button" class="btn-sm btn-ass" onclick="openAssignModal(@item.Id)">Assign</button>
+                                            }
+                                            <form asp-controller="Admin" asp-action="ResolveEmergency" method="post" style="display:inline;">
+                                                <input type="hidden" name="id" value="@item.Id" />
+                                                <button type="submit" class="btn-sm btn-ed">Resolve</button>
+                                            </form>
+                                        }
+                                        <button type="button"
+                                                class="btn-sm btn-ed"
+                                                data-id="@item.Id"
+                                                data-desc="@item.Description"
+                                                data-location="@item.Location"
+                                                data-type="@item.Type"
+                                                data-level="@item.Level"
+                                                onclick="openEditModalFromBtn(this)">
+                                            Edit
+                                        </button>
+                                        <form asp-controller="Admin" asp-action="Delete" method="post" style="display:inline;">
+                                            <input type="hidden" name="id" value="@item.Id" />
+                                            <button type="submit" class="btn-sm btn-danger">Delete</button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            }
+                        }
+                        else
+                        {
+                            <tr>
+                                <td colspan="5" style="text-align:center; color: var(--text-muted);">No emergencies found.</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </section>
+
+            <section class="card-section" id="teamsSection">
+                <h3>Teams</h3>
+                <div class="teams-grid">
+                    @if (teams.Any())
+                    {
+                        @foreach (var team in teams)
+                        {
+                            <div class="team-card">
+                                <h4>@team.Name</h4>
+                                <p>@team.Specialization</p>
+                                <span class="status-indicator @(team.IsAvailable ? "available" : "busy")">
+                                    ● @(team.IsAvailable ? "Available" : "Busy")
+                                </span>
+                            </div>
+                        }
+                    }
+                    else
+                    {
+                        <p style="color: var(--text-muted);">No teams available.</p>
+                    }
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <div class="modal-overlay" id="emergencyModal">
+        <div class="modal-card">
+            <h2>Add Emergency</h2>
+            <form asp-controller="Admin" asp-action="Create" method="post">
+                <div class="form-group">
+                    <label for="desc">Description</label>
+                    <input id="desc" name="Description" type="text" placeholder="Enter description" required>
+                </div>
+                <div class="form-group">
+                    <label for="emgType">Type</label>
+                    <select id="emgType" name="Type">
+                        <option value="Medical">Medical</option>
+                        <option value="Fire">Fire</option>
+                        <option value="Police">Police</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="emgLocation">Location</label>
+                    <input id="emgLocation" name="Location" type="text" placeholder="Enter location" required>
+                </div>
+                <div class="form-group">
+                    <label for="emgLevel">Level</label>
+                    <select id="emgLevel" name="Level">
+                        <option value="Low">Low</option>
+                        <option value="Medium" selected>Medium</option>
+                        <option value="High">High</option>
+                        <option value="Critical">Critical</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="emgTeam">Assigned Team (Optional)</label>
+                    <select id="emgTeam" name="TeamId">
+                        <option value="">— No Team Assigned —</option>
+                        @foreach (var t in availableTeams)
+                        {
+                            <option value="@t.Id">@t.Name (@t.Specialization)</option>
+                        }
+                    </select>
+                </div>
+                <div class="modal-actions">
+                    <button type="submit" class="btn btn-primary">Save</button>
+                    <button type="button" class="btn btn-secondary" id="closeModalBtn">Cancel</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="editModal">
+        <div class="modal-card">
+            <h2>Edit Emergency</h2>
+            <form asp-controller="Admin" asp-action="Edit" method="post">
+                <input type="hidden" name="Id" id="editId" />
+                <div class="form-group">
+                    <label for="editDesc">Description</label>
+                    <input id="editDesc" name="Description" type="text" required>
+                </div>
+                <div class="form-group">
+                    <label for="editType">Type</label>
+                    <select id="editType" name="Type">
+                        <option value="Medical">Medical</option>
+                        <option value="Fire">Fire</option>
+                        <option value="Police">Police</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="editLocation">Location</label>
+                    <input id="editLocation" name="Location" type="text" required>
+                </div>
+                <div class="form-group">
+                    <label for="editLevel">Level</label>
+                    <select id="editLevel" name="Level">
+                        <option value="Low">Low</option>
+                        <option value="Medium" selected>Medium</option>
+                        <option value="High">High</option>
+                        <option value="Critical">Critical</option>
+                    </select>
+                </div>
+                <div class="modal-actions">
+                    <button type="submit" class="btn btn-primary">Save Changes</button>
+                    <button type="button" class="btn btn-secondary" onclick="document.getElementById('editModal').classList.remove('active')">Cancel</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+  <div class="modal-overlay" id="teamModal">
+    <div class="modal-card">
+        <h2>Add Team</h2>
+        <form asp-controller="Admin" asp-action="AddTeam" method="post">
+            <div class="form-group">
+                <label for="teamName">Team Name</label>
+                <input id="teamName" name="Name" type="text" placeholder="e.g. Ambulance B" required>
+            </div>
+            <div class="form-group">
+                <label for="teamSpec">Specialization</label>
+                <select id="teamSpec" name="Specialization">
+                    <option value="Medical">Medical</option>
+                    <option value="Fire">Fire</option>
+                    <option value="Police">Police</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="teamLeader">Team Leader</label>
+                <select id="teamLeader" name="leaderId" required>
+                    <option value="">— Select Team Leader —</option>
+                    @foreach (var u in users)
+                    {
+                        <option value="@u.Id">@u.Name (@u.Email)</option>
+                    }
+                </select>
+            </div>
+            <div class="modal-actions">
+                <button type="submit" class="btn btn-primary">Save Team</button>
+                <button type="button" class="btn btn-secondary" id="closeTeamModalBtn">Cancel</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+    <div class="modal-overlay" id="assignModal">
+        <div class="modal-card">
+            <h2>Assign Team</h2>
+            <form asp-controller="Admin" asp-action="AssignTeam" method="post">
+                <input type="hidden" name="emergencyId" id="assignEmergencyId" />
+                <div class="form-group">
+                    <label>Select Available Team</label>
+                    <select name="teamId" required>
+                        @foreach (var t in availableTeams)
+                        {
+                            <option value="@t.Id">@t.Name (@t.Specialization)</option>
+                        }
+                    </select>
+                </div>
+                <div class="modal-actions">
+                    <button type="submit" class="btn btn-primary">Assign</button>
+                    <button type="button" class="btn btn-secondary" onclick="document.getElementById('assignModal').classList.remove('active')">Cancel</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="~/js/site.js"></script>
+</body>
+
+</html>

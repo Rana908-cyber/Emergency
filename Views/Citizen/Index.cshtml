@@ -1,0 +1,280 @@
+﻿@model List<Emergency_R_S.Models.Emergency>
+@using Emergency_R_S.Models
+
+@{
+    Layout = null;
+    var currentUser = ViewBag.CurrentUser as User;
+
+    var userName = currentUser?.Name ?? "Citizen";
+    var userEmail = currentUser?.Email ?? "—";
+    var userRole = currentUser?.Role ?? "Citizen";
+
+    var totalCount = Model.Count;
+    var resolvedCount = Model.Count(e => e.Status == "Resolved");
+    var pendingCount = Model.Count(e => e.Status != "Resolved");
+}
+
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Citizen Dashboard | ERS</title>
+    <link rel="stylesheet" href="~/css/site.css">
+    <link rel="stylesheet" href="~/css/dashboard.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+</head>
+
+<body>
+    <div class="app-container">
+        <aside class="sidebar">
+            <div>
+                <div class="logo">
+                    <span class="plus-icon">+</span>
+                    <h1>ERS</h1>
+                </div>
+                <nav class="nav-menu">
+                    <a asp-controller="Citizen" asp-action="Index" class="nav-link active">My Dashboard</a>
+                </nav>
+            </div>
+
+            <div class="user-profile">
+                <div class="user-info" id="openProfileBtn" style="cursor: pointer;">
+                    <strong>@userName</strong>
+                    <small>@userRole</small>
+                </div>
+                <a asp-controller="Auth" asp-action="Logout" class="logout-link">Logout</a>
+            </div>
+        </aside>
+
+        <div class="modal-overlay" id="profileModal">
+            <div class="modal-card">
+                <h2>Profile</h2>
+                <div style="margin: 20px 0; text-align: left;">
+                    <p><strong>Full Name:</strong> @userName</p>
+                    <p><strong>Email:</strong> @userEmail</p>
+                    <p><strong>Role:</strong> @userRole</p>
+                    <p><strong>Status:</strong> Active</p>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-secondary" id="closeProfileBtn">Close</button>
+                </div>
+            </div>
+        </div>
+
+        <main class="main-content">
+            <header class="top-header">
+                <div>
+                    <h2>My Emergency</h2>
+                    <p class="welcome-text">Welcome back, @userName — Your Submitted Emergencies</p>
+                </div>
+                <button type="button" class="btn btn-primary" id="openModalBtn">+ Report Emergency</button>
+            </header>
+
+            <section class="stats-grid">
+                <div class="stat-card">
+                    <span class="stat-number">@totalCount</span>
+                    <span class="stat-label">Total Reported</span>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-number text-success">@resolvedCount</span>
+                    <span class="stat-label">Resolved</span>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-number" style="color: var(--warning-yellow);">@pendingCount</span>
+                    <span class="stat-label">Pending / Active</span>
+                </div>
+            </section>
+
+            <section class="card-section">
+                <h3>My History</h3>
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>EMERGENCY</th>
+                            <th>LOCATION</th>
+                            <th>SEVERITY</th>
+                            <th>STATUS</th>
+                            <th>ACTIONS</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (Model.Any())
+                        {
+                            @foreach (var item in Model)
+                            {
+                                <tr>
+                                    <td>
+                                        <strong>@item.Description</strong><br>
+                                        <div style="display: flex; align-items: center; gap: 8px; margin-top: 4px;">
+                                            <span class="pill-badge type-@item.Type?.ToLower()">@item.Type</span>
+                                            @if (!string.IsNullOrWhiteSpace(item.AiAdvice))
+                                            {
+                                                <button type="button"
+                                                        class="btn-sm btn-ass"
+                                                        style="font-size: 11px; padding: 2px 8px; cursor: pointer;"
+                                                        data-advice="@item.AiAdvice"
+                                                        onclick="openAdviceModal(this)">
+                                                    First-Aid Tips
+                                                </button>
+                                            }
+                                        </div>
+                                    </td>
+                                    <td>@item.Location</td>
+                                    <td>@item.Level</td>
+                                    <td>
+                                        <span class="pill-badge status-@item.Status?.ToLower().Replace(" ", "-")">@item.Status</span>
+                                    </td>
+                                    <td>
+                                        @if (item.Status == "Pending")
+                                        {
+                                            <div class="actions">
+                                                <button type="button"
+                                                        class="btn-sm btn-ed"
+                                                        data-id="@item.Id"
+                                                        data-desc="@item.Description"
+                                                        data-location="@item.Location"
+                                                        data-type="@item.Type"
+                                                        data-level="@item.Level"
+                                                        data-lat="@item.Latitude"
+                                                        data-lng="@item.Longitude"
+                                                        onclick="openCitizenEditModal(this)">
+                                                    Edit
+                                                </button>
+
+                                                <form asp-controller="Citizen" asp-action="Delete" asp-route-id="@item.Id" method="post" style="display:inline;" onsubmit="return confirm('Are you sure you want to delete this emergency?');">
+                                                    @Html.AntiForgeryToken()
+                                                    <button type="submit" class="btn-sm btn-danger">Delete</button>
+                                                </form>
+                                            </div>
+                                        }
+                                        else
+                                        {
+                                            <span style="color: var(--text-muted); font-size: 12px;">—</span>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        }
+                        else
+                        {
+                            <tr>
+                                <td colspan="5" style="text-align:center; color: var(--text-muted);">No emergencies reported yet.</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </section>
+        </main>
+    </div>
+
+    <div class="modal-overlay" id="emergencyModal">
+        <div class="modal-card">
+            <h2>Report Emergency</h2>
+            <form asp-controller="Citizen" asp-action="Create" method="post">
+                @Html.AntiForgeryToken()
+                <div class="form-group">
+                    <label for="desc">Description</label>
+                    <input type="text" id="desc" name="Description" placeholder="Enter emergency description" required>
+                </div>
+                <div class="form-group">
+                    <label for="type">Type</label>
+                    <select id="type" name="Type">
+                        <option value="Medical">Medical</option>
+                        <option value="Fire">Fire</option>
+                        <option value="Police">Police</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                        <label for="location" style="margin: 0;">Location</label>
+                        <button type="button" id="detectLocationBtn" class="btn-sm btn-ass" style="cursor: pointer;">
+                            📍 Use My Location
+                        </button>
+                    </div>
+                    <input type="text" id="location" name="Location" placeholder="Type address or pick/detect on map" required>
+                    <input type="hidden" id="latInput" name="Latitude" />
+                    <input type="hidden" id="lngInput" name="Longitude" />
+                    <div id="reportMap" style="height: 200px; border-radius: 8px; margin-top: 10px; border: 1px solid #374151;"></div>
+                </div>
+                <div class="form-group">
+                    <label for="level">Severity</label>
+                    <select id="level" name="Level">
+                        <option value="Low">Low</option>
+                        <option value="Medium" selected>Medium</option>
+                        <option value="High">High</option>
+                        <option value="Critical">Critical</option>
+                    </select>
+                </div>
+                <div class="modal-actions">
+                    <button type="submit" class="btn btn-primary">Submit Report</button>
+                    <button type="button" class="btn btn-secondary" id="closeModalBtn">Cancel</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="editEmergencyModal">
+        <div class="modal-card">
+            <h2>Edit Emergency</h2>
+            <form asp-controller="Citizen" asp-action="Edit" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" id="editCitizenEmergId" name="Id" />
+                <input type="hidden" id="editCitizenLat" name="Latitude" />
+                <input type="hidden" id="editCitizenLng" name="Longitude" />
+
+                <div class="form-group">
+                    <label for="editCitizenDesc">Description</label>
+                    <input type="text" id="editCitizenDesc" name="Description" required>
+                </div>
+                <div class="form-group">
+                    <label for="editCitizenType">Type</label>
+                    <select id="editCitizenType" name="Type">
+                        <option value="Medical">Medical</option>
+                        <option value="Fire">Fire</option>
+                        <option value="Police">Police</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="editCitizenLocation">Location</label>
+                    <input type="text" id="editCitizenLocation" name="Location" required>
+                </div>
+                <div class="form-group">
+                    <label for="editCitizenLevel">Severity</label>
+                    <select id="editCitizenLevel" name="Level">
+                        <option value="Low">Low</option>
+                        <option value="Medium">Medium</option>
+                        <option value="High">High</option>
+                        <option value="Critical">Critical</option>
+                    </select>
+                </div>
+
+                <div class="modal-actions">
+                    <button type="submit" class="btn btn-primary">Save Changes</button>
+                    <button type="button" class="btn btn-secondary" id="closeEditCitizenModalBtn">Cancel</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="adviceModal" style="display: none; align-items: center; justify-content: center; z-index: 9999;">
+        <div class="modal-card" style="max-width: 500px; width: 92%;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                <h2 style="margin: 0;">Safety & First-Aid Tips</h2>
+                <button type="button" id="translateAdviceBtn" class="btn-sm btn-ass" style="cursor: pointer;" onclick="toggleAdviceTranslation()">
+                    ترجمة للعربية
+                </button>
+            </div>
+            <div id="adviceContent" style="background: rgba(255,255,255,0.04); padding: 14px; border-radius: 8px; line-height: 1.7; white-space: pre-line; text-align: left; font-size: 14px;"></div>
+            <div class="modal-actions" style="margin-top: 16px;">
+                <button type="button" class="btn btn-secondary" style="cursor: pointer;" onclick="closeAdviceModal()">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="~/js/site.js"></script>
+</body>
+
+</html>

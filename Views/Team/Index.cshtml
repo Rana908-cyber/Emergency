@@ -1,0 +1,180 @@
+﻿@model List<Emergency_R_S.Models.Emergency>
+@using Emergency_R_S.Models
+
+@{
+    Layout = null;
+    var currentUser = ViewBag.CurrentUser as User;
+    var currentTeam = ViewBag.Team as Team;
+
+    var userName = currentUser?.Name ?? "Team Leader";
+    var userEmail = currentUser?.Email ?? "—";
+    var userRole = currentUser?.Role ?? "Team";
+    var teamName = currentTeam?.Name ?? "Team";
+    var teamSpec = currentTeam?.Specialization ?? "General";
+    var isAvailable = currentTeam?.IsAvailable ?? true;
+
+    var incomingCount = Model.Count(e => e.Status == "In Progress" || e.Status == "Pending");
+    var resolvedCount = Model.Count(e => e.Status == "Resolved");
+    var activeEmgs = Model.Where(e => e.Status != "Resolved").ToList();
+}
+
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Team Dashboard | ERS</title>
+    <link rel="stylesheet" href="~/css/site.css">
+    <link rel="stylesheet" href="~/css/dashboard.css">
+</head>
+
+<body>
+    <div class="app-container">
+        <aside class="sidebar">
+            <div class="logo">
+                <span class="plus-icon">+</span>
+                <h1>ERS</h1>
+            </div>
+            <nav class="nav-menu">
+                <a href="#" class="nav-link active" data-team-tab="dashboard">Dashboard</a>
+                <a href="#" class="nav-link" data-team-tab="all">All Emergencies</a>
+            </nav>
+            <div class="user-profile">
+                <div class="user-info" id="openProfileBtn" style="cursor: pointer;">
+                    <strong>@userName</strong>
+                    <small>@teamName (@teamSpec)</small>
+                </div>
+                <a asp-controller="Auth" asp-action="Logout" class="logout-link">Logout</a>
+            </div>
+        </aside>
+
+        <div class="modal-overlay" id="profileModal">
+            <div class="modal-card">
+                <h2>Profile</h2>
+                <div style="margin: 20px 0; text-align: left;">
+                    <p><strong>Full Name:</strong> @userName</p>
+                    <p><strong>Email:</strong> @userEmail</p>
+                    <p><strong>Role:</strong> @userRole</p>
+                    <p><strong>Team:</strong> @teamName (@teamSpec)</p>
+                    <p><strong>Status:</strong> @(isAvailable ? "Available" : "Busy")</p>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-secondary" id="closeProfileBtn">Close</button>
+                </div>
+            </div>
+        </div>
+
+        <main class="main-content">
+            <header class="top-header">
+                <div>
+                    <h2 id="pageTitle">Team Dashboard</h2>
+                    <p class="welcome-text">Welcome back, @userName — @teamName</p>
+                </div>
+            </header>
+
+            <section class="stats-grid" id="statsSection">
+                <div class="stat-card">
+                    <span class="stat-number">@incomingCount</span>
+                    <span class="stat-label">New Incoming</span>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-number text-success">@resolvedCount</span>
+                    <span class="stat-label">Resolved / Done</span>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-number">@Model.Count</span>
+                    <span class="stat-label">Total Assigned</span>
+                </div>
+            </section>
+
+            <section class="card-section" id="activeSection">
+                <h3>Recent Incoming Emergencies</h3>
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>EMERGENCY</th>
+                            <th>LOCATION</th>
+                            <th>SEVERITY</th>
+                            <th>STATUS</th>
+                            <th>ACTION</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (activeEmgs.Any())
+                        {
+                            @foreach (var item in activeEmgs)
+                            {
+                                <tr>
+                                    <td>
+                                        <strong>@item.Description</strong>
+                                        <span class="pill-badge type-@item.Type?.ToLower()">@item.Type</span>
+                                    </td>
+                                    <td>@item.Location</td>
+                                    <td>@item.Level</td>
+                                    <td><span class="pill-badge status-@item.Status?.ToLower().Replace(" ", "-")">@item.Status</span></td>
+                                    <td class="actions">
+                                        @if (item.Status == "In Progress" || item.Status == "Pending")
+                                        {
+                                            <form asp-controller="Team" asp-action="Start" method="post" style="display:inline;">
+                                                <input type="hidden" name="id" value="@item.Id" />
+                                                <button type="submit" class="btn-sm btn-ass btn-primary">Start</button>
+                                            </form>
+                                        }
+                                        <form asp-controller="Team" asp-action="Done" method="post" style="display:inline;">
+                                            <input type="hidden" name="id" value="@item.Id" />
+                                            <button type="submit" class="btn-sm btn-ed">Done</button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            }
+                        }
+                        else
+                        {
+                            <tr><td colspan="5" style="text-align:center; color: var(--text-muted);">No active emergencies.</td></tr>
+                        }
+                    </tbody>
+                </table>
+            </section>
+
+            <section class="card-section" id="allSection" style="display: none;">
+                <h3>All Emergencies History</h3>
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>EMERGENCY</th>
+                            <th>LOCATION</th>
+                            <th>SEVERITY</th>
+                            <th>STATUS</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (Model.Any())
+                        {
+                            @foreach (var item in Model)
+                            {
+                                <tr>
+                                    <td>
+                                        <strong>@item.Description</strong>
+                                        <span class="pill-badge type-@item.Type?.ToLower()">@item.Type</span>
+                                    </td>
+                                    <td>@item.Location</td>
+                                    <td>@item.Level</td>
+                                    <td><span class="pill-badge status-@item.Status?.ToLower().Replace(" ", "-")">@item.Status</span></td>
+                                </tr>
+                            }
+                        }
+                        else
+                        {
+                            <tr><td colspan="4" style="text-align:center; color: var(--text-muted);">No emergencies found.</td></tr>
+                        }
+                    </tbody>
+                </table>
+            </section>
+        </main>
+    </div>
+
+    <script src="~/js/site.js"></script>
+</body>
+
+</html>
