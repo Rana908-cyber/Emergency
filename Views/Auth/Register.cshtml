@@ -43,6 +43,9 @@
 
             <label for="password">Password</label>
             <input type="password" id="password" name="password" placeholder="••••••••" required>
+            <div class="strength-bar">
+                <div class="strength-fill" id="strengthFill"></div>
+            </div>
 
             <button type="submit">Create account</button>
         </form>
@@ -50,6 +53,23 @@
         <p>Already have Account? <a asp-controller="Auth" asp-action="Login" class="link">Login</a></p>
     </div>
 
+    <script>
+        const passInput = document.getElementById('password');
+        const fill = document.getElementById('strengthFill');
+        passInput.addEventListener('input', () => {
+            const val = passInput.value;
+            let score = 0;
+            if (val.length >= 6) score += 33;
+            if (/[A-Z]/.test(val) || /[0-9]/.test(val)) score += 33;
+            if (val.length >= 10 || /[^A-Za-z0-9]/.test(val)) score += 34;
+
+            fill.style.width = val.length === 0 ? '0%' : score + '%';
+            if (score <= 33) fill.style.backgroundColor = '#ef4444';
+            else if (score <= 66) fill.style.backgroundColor = '#f59e0b';
+            else fill.style.backgroundColor = '#22c55e';
+        });
+    </script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
 </body>
 
 </html>

@@ -2,27 +2,66 @@
     ViewData["Title"] = "Welcome - Emergency Response System";
 }
 
-<div class="container text-center my-5 py-5">
-    <div class="row justify-content-center">
-        <div class="col-lg-8">
+<style>
+    .hero-section {
+        background: linear-gradient(90deg, rgba(6, 12, 26, 0.88) 0%, rgba(6, 12, 26, 0.50) 50%, rgba(6, 12, 26, 0.10) 100%), url('/images/home.png') no-repeat center center / cover;
+        min-height: calc(100vh - 56px);
+        width: 100vw;
+        margin-left: calc(50% - 50vw);
+        display: flex;
+        align-items: center;
+        color: #ffffff;
+    }
 
-           
-            <h1 class="display-5 fw-bold text-dark mb-3">Welcome To </h1>
-            
-            <h1 class="display-5 fw-bold text-dark mb-3">Emergency Response System</h1>
-            <p class="lead text-muted mb-4">
-                A reliable platform to report emergencies quickly, track your requests in real-time, and get immediate assistance from our dedicated response teams.
-            </p>
+    .hero-badge {
+        background: rgba(13, 110, 253, 0.18);
+        border: 1px solid rgba(56, 189, 248, 0.4);
+        color: #38bdf8;
+        font-size: 0.9rem;
+        letter-spacing: 0.5px;
+    }
 
+    .hero-title-accent {
+        color: #38bdf8;
+    }
 
-            <div class="d-flex justify-content-center gap-3">
-                <a asp-controller="Auth" asp-action="login" class="btn btn-primary btn-lg px-4 fw-bold shadow-sm">
-                    Login
-                </a>
-                <a asp-controller="Auth" asp-action="Register" class="btn btn-outline-secondary btn-lg px-4 fw-bold">
-                    Sign Up
-                </a>
+    .hero-description {
+        color: #cbd5e1;
+        max-width: 560px;
+    }
+
+    .btn-signup-custom {
+        border: 1.5px solid #e2e8f0;
+        color: #ffffff;
+        background: transparent;
+    }
+
+        .btn-signup-custom:hover {
+            background: #ffffff;
+            color: #0b0f19;
+        }
+</style>
+
+<section class="hero-section py-5">
+    <div class="container">
+        <div class="row align-items-center">
+            <div class="col-lg-6 col-md-8 text-start">
+                <h1 class="display-4 fw-bold text-white mb-1">Welcome To</h1>
+                <h1 class="display-4 fw-bold hero-title-accent mb-4">Emergency Response System</h1>
+
+                <p class="lead hero-description mb-4">
+                    A reliable platform to report emergencies quickly, track your requests in real-time, and get immediate assistance from our dedicated response teams.
+                </p>
+
+                <div class="d-flex flex-wrap gap-3">
+                    <a asp-controller="Auth" asp-action="login" class="btn btn-primary btn-lg px-4 fw-bold shadow">
+                        Login
+                    </a>
+                    <a asp-controller="Auth" asp-action="Register" class="btn btn-signup-custom btn-lg px-4 fw-bold">
+                        Sign Up
+                    </a>
+                </div>
             </div>
         </div>
     </div>
-</div>
+</section>
