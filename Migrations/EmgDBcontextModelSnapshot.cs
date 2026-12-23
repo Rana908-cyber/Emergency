@@ -30,11 +30,17 @@ namespace Emergency_R_S.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<string>("AiAdvice")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<DateTime>("Createdat")
                         .HasColumnType("datetime2");
 
                     b.Property<string>("Description")
                         .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ImagePath")
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<double?>("Latitude")

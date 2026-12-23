@@ -16,11 +16,12 @@ namespace Emergency_R_S.Controllers
             this.context = context;
             this.geminiAiService = geminiAiService;
         }
+
         public IActionResult Index()
         {
-
             var userid = HttpContext.Session.GetInt32("UserId");
-            if (userid == null)            {
+            if (userid == null)
+            {
                 return RedirectToAction("login", "Auth");
             }
             var currentUser = context.Users.FirstOrDefault(u => u.Id == userid.Value);
@@ -31,7 +32,8 @@ namespace Emergency_R_S.Controllers
                 .ToList();
             return View(emg);
         }
-        [HttpGet]   
+
+        [HttpGet]
         public IActionResult Create()
         {
             var userid = HttpContext.Session.GetInt32("UserId");
@@ -41,30 +43,60 @@ namespace Emergency_R_S.Controllers
             }
             return View();
         }
+
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Create(Emergency emergency)
+        public async Task<IActionResult> Create(Emergency emergency, IFormFile? imageFile)
         {
             var userid = HttpContext.Session.GetInt32("UserId");
             if (userid == null)
             {
                 return RedirectToAction("login", "Auth");
             }
+
             emergency.UserId = userid.Value;
             emergency.Createdat = DateTime.Now;
             if (string.IsNullOrWhiteSpace(emergency.Status))
             {
                 emergency.Status = "Pending";
             }
+
             emergency.AiAdvice = await geminiAiService.GetFirstAidAdviceAsync(
-            emergency.Description ?? "",
-            emergency.Type ?? "Medical",
-            emergency.Level ?? "Medium"
-    );
+                emergency.Description ?? "",
+                emergency.Type ?? "Medical",
+                emergency.Level ?? "Medium"
+            );
+
+            if (imageFile is { Length: > 0 })
+            {
+                var ext = Path.GetExtension(imageFile.FileName).ToLowerInvariant();
+                if (ext is not (".jpg" or ".jpeg" or ".png" or ".webp"))
+                {
+                    TempData["Error"] = "Only JPG, PNG, and WEBP images are allowed.";
+                    return RedirectToAction("Index");
+                }
+                if (imageFile.Length > 5 * 1024 * 1024)
+                {
+                    TempData["Error"] = "Image size must not exceed 5 MB.";
+                    return RedirectToAction("Index");
+                }
+
+                var dir = Path.Combine("wwwroot", "uploads", "emergencies");
+                Directory.CreateDirectory(dir);
+
+                var fileName = $"{Guid.NewGuid()}{ext}";
+                await using var stream = System.IO.File.Create(Path.Combine(dir, fileName));
+                await imageFile.CopyToAsync(stream);
+
+                emergency.ImagePath = $"/uploads/emergencies/{fileName}";
+            }
+
             context.Emergencies.Add(emergency);
             context.SaveChanges();
+            TempData["Success"] = "Emergency reported successfully.";
             return RedirectToAction("Index");
         }
+
         [HttpPost]
         public async Task<IActionResult> TranslateAdvice([FromBody] string adviceText)
         {
@@ -94,7 +126,6 @@ namespace Emergency_R_S.Controllers
                 return RedirectToAction("Index");
             }
             return View(emg);
-
         }
 
         [HttpPost]
@@ -120,8 +151,8 @@ namespace Emergency_R_S.Controllers
 
             context.SaveChanges();
             return RedirectToAction("Index");
-
         }
+
         [HttpPost]
         [ValidateAntiForgeryToken]
         public IActionResult Delete(int id)
@@ -136,8 +167,19 @@ namespace Emergency_R_S.Controllers
                 ModelState.AddModelError(string.Empty, "Cann't Delete Emergency");
                 return RedirectToAction("Index");
             }
+
+            if (!string.IsNullOrWhiteSpace(emg.ImagePath))
+            {
+                var fullPath = Path.Combine("wwwroot", emg.ImagePath.TrimStart('/').Replace('/', Path.DirectorySeparatorChar));
+                if (System.IO.File.Exists(fullPath))
+                {
+                    System.IO.File.Delete(fullPath);
+                }
+            }
+
             context.Emergencies.Remove(emg);
             context.SaveChanges();
+            TempData["Success"] = "Emergency deleted successfully.";
 
             return RedirectToAction("Index");
         }
@@ -152,6 +194,5 @@ namespace Emergency_R_S.Controllers
 
             return View(emg);
         }
-
     }
 }

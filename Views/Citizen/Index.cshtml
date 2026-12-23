@@ -72,6 +72,19 @@
                 <button type="button" class="btn btn-primary" id="openModalBtn">+ Report Emergency</button>
             </header>
 
+            @if (TempData["Success"] != null)
+            {
+                <div class="card-section" style="border-left: 3px solid #22c55e; margin-bottom: 16px;">
+                    @TempData["Success"]
+                </div>
+            }
+            @if (TempData["Error"] != null)
+            {
+                <div class="card-section" style="border-left: 3px solid #ef4444; margin-bottom: 16px;">
+                    @TempData["Error"]
+                </div>
+            }
+
             <section class="stats-grid">
                 <div class="stat-card">
                     <span class="stat-number">@totalCount</span>
@@ -107,7 +120,7 @@
                                 <tr>
                                     <td>
                                         <strong>@item.Description</strong><br>
-                                        <div style="display: flex; align-items: center; gap: 8px; margin-top: 4px;">
+                                        <div style="display: flex; align-items: center; gap: 8px; margin-top: 4px; flex-wrap: wrap;">
                                             <span class="pill-badge type-@item.Type?.ToLower()">@item.Type</span>
                                             @if (!string.IsNullOrWhiteSpace(item.AiAdvice))
                                             {
@@ -120,6 +133,13 @@
                                                 </button>
                                             }
                                         </div>
+                                        @if (!string.IsNullOrWhiteSpace(item.ImagePath))
+                                        {
+                                            <a href="@item.ImagePath" target="_blank" style="display: inline-block; margin-top: 6px;">
+                                                <img src="@item.ImagePath" alt="Emergency evidence"
+                                                     style="width: 72px; height: 48px; object-fit: cover; border-radius: 6px; border: 1px solid rgba(255,255,255,0.15);" />
+                                            </a>
+                                        }
                                     </td>
                                     <td>@item.Location</td>
                                     <td>@item.Level</td>
@@ -172,7 +192,7 @@
     <div class="modal-overlay" id="emergencyModal">
         <div class="modal-card">
             <h2>Report Emergency</h2>
-            <form asp-controller="Citizen" asp-action="Create" method="post">
+            <form asp-controller="Citizen" asp-action="Create" method="post" enctype="multipart/form-data">
                 @Html.AntiForgeryToken()
                 <div class="form-group">
                     <label for="desc">Description</label>
@@ -206,6 +226,10 @@
                         <option value="High">High</option>
                         <option value="Critical">Critical</option>
                     </select>
+                </div>
+                <div class="form-group">
+                    <label for="emgImage">Attach Photo (Optional)</label>
+                    <input type="file" id="emgImage" name="imageFile" accept=".jpg,.jpeg,.png,.webp">
                 </div>
                 <div class="modal-actions">
                     <button type="submit" class="btn btn-primary">Submit Report</button>

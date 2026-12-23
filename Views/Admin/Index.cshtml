@@ -17,7 +17,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Admin Dashboard | ERS</title>
+    <title> Dashboard | ERS</title>
     <link rel="stylesheet" href="~/css/site.css">
     <link rel="stylesheet" href="~/css/dashboard.css">
 </head>
@@ -33,6 +33,10 @@
                 <a href="#" class="nav-link active" data-tab="dashboard">Dashboard</a>
                 <a href="#" class="nav-link" data-tab="emergencies">Emergencies</a>
                 <a href="#" class="nav-link" data-tab="teams">Teams</a>
+                @if (userRole == "Manager")
+                {
+                    <a asp-controller="Manager" asp-action="Index" class="nav-link">Admins</a>
+                }
             </nav>
             <div class="user-profile">
                 <div class="user-info" id="openProfileBtn" style="cursor: pointer;">
@@ -61,7 +65,7 @@
         <main class="main-content">
             <header class="top-header">
                 <div>
-                    <h2 id="pageTitle">Admin Dashboard</h2>
+                    <h2 id="pageTitle">Dashboard</h2>
                     <p class="welcome-text">Welcome back, @userName</p>
                 </div>
                 <div style="display: flex; gap: 10px;">
@@ -117,6 +121,13 @@
                                     <td>
                                         <strong>@item.Description</strong>
                                         <div style="font-size: 12px; color: #9ca3af; margin-top: 2px;">@item.Location</div>
+                                        @if (!string.IsNullOrWhiteSpace(item.ImagePath))
+                                        {
+                                            <a href="@item.ImagePath" target="_blank" style="display:inline-block;margin-top:6px;">
+                                                <img src="@item.ImagePath" alt="Emergency evidence"
+                                                     style="width:72px;height:48px;object-fit:cover;border-radius:6px;border:1px solid rgba(255,255,255,0.15);" />
+                                            </a>
+                                        }
                                     </td>
                                     <td>
                                         <span class="pill-badge type-@item.Type?.ToLower()">@item.Type</span>
@@ -193,7 +204,8 @@
     <div class="modal-overlay" id="emergencyModal">
         <div class="modal-card">
             <h2>Add Emergency</h2>
-            <form asp-controller="Admin" asp-action="Create" method="post">
+            <form asp-controller="Admin" asp-action="Create" method="post" enctype="multipart/form-data">
+                @Html.AntiForgeryToken()
                 <div class="form-group">
                     <label for="desc">Description</label>
                     <input id="desc" name="Description" type="text" placeholder="Enter description" required>
@@ -228,6 +240,10 @@
                             <option value="@t.Id">@t.Name (@t.Specialization)</option>
                         }
                     </select>
+                </div>
+                <div class="form-group">
+                    <label for="emgImage">Attach Photo (Optional)</label>
+                    <input id="emgImage" name="imageFile" type="file" accept=".jpg,.jpeg,.png,.webp">
                 </div>
                 <div class="modal-actions">
                     <button type="submit" class="btn btn-primary">Save</button>
@@ -275,39 +291,39 @@
         </div>
     </div>
 
-  <div class="modal-overlay" id="teamModal">
-    <div class="modal-card">
-        <h2>Add Team</h2>
-        <form asp-controller="Admin" asp-action="AddTeam" method="post">
-            <div class="form-group">
-                <label for="teamName">Team Name</label>
-                <input id="teamName" name="Name" type="text" placeholder="e.g. Ambulance B" required>
-            </div>
-            <div class="form-group">
-                <label for="teamSpec">Specialization</label>
-                <select id="teamSpec" name="Specialization">
-                    <option value="Medical">Medical</option>
-                    <option value="Fire">Fire</option>
-                    <option value="Police">Police</option>
-                </select>
-            </div>
-            <div class="form-group">
-                <label for="teamLeader">Team Leader</label>
-                <select id="teamLeader" name="leaderId" required>
-                    <option value="">— Select Team Leader —</option>
-                    @foreach (var u in users)
-                    {
-                        <option value="@u.Id">@u.Name (@u.Email)</option>
-                    }
-                </select>
-            </div>
-            <div class="modal-actions">
-                <button type="submit" class="btn btn-primary">Save Team</button>
-                <button type="button" class="btn btn-secondary" id="closeTeamModalBtn">Cancel</button>
-            </div>
-        </form>
+    <div class="modal-overlay" id="teamModal">
+        <div class="modal-card">
+            <h2>Add Team</h2>
+            <form asp-controller="Admin" asp-action="AddTeam" method="post">
+                <div class="form-group">
+                    <label for="teamName">Team Name</label>
+                    <input id="teamName" name="Name" type="text" placeholder="e.g. Ambulance B" required>
+                </div>
+                <div class="form-group">
+                    <label for="teamSpec">Specialization</label>
+                    <select id="teamSpec" name="Specialization">
+                        <option value="Medical">Medical</option>
+                        <option value="Fire">Fire</option>
+                        <option value="Police">Police</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="teamLeader">Team Leader</label>
+                    <select id="teamLeader" name="leaderId" required>
+                        <option value="">— Select Team Leader —</option>
+                        @foreach (var u in users)
+                        {
+                            <option value="@u.Id">@u.Name (@u.Email)</option>
+                        }
+                    </select>
+                </div>
+                <div class="modal-actions">
+                    <button type="submit" class="btn btn-primary">Save Team</button>
+                    <button type="button" class="btn btn-secondary" id="closeTeamModalBtn">Cancel</button>
+                </div>
+            </form>
+        </div>
     </div>
-</div>
 
     <div class="modal-overlay" id="assignModal">
         <div class="modal-card">

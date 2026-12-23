@@ -109,6 +109,13 @@
                                     <td>
                                         <strong>@item.Description</strong>
                                         <span class="pill-badge type-@item.Type?.ToLower()">@item.Type</span>
+                                        @if (!string.IsNullOrWhiteSpace(item.ImagePath))
+                                        {
+                                            <a href="@item.ImagePath" target="_blank" style="display:inline-block;margin-top:6px;">
+                                                <img src="@item.ImagePath" alt="Emergency evidence"
+                                                     style="width:72px;height:48px;object-fit:cover;border-radius:6px;border:1px solid rgba(255,255,255,0.15);" />
+                                            </a>
+                                        }
                                     </td>
                                     <td>@item.Location</td>
                                     <td>@item.Level</td>
@@ -157,6 +164,13 @@
                                     <td>
                                         <strong>@item.Description</strong>
                                         <span class="pill-badge type-@item.Type?.ToLower()">@item.Type</span>
+                                        @if (!string.IsNullOrWhiteSpace(item.ImagePath))
+                                        {
+                                            <a href="@item.ImagePath" target="_blank" style="display:inline-block;margin-top:6px;">
+                                                <img src="@item.ImagePath" alt="Emergency evidence"
+                                                     style="width:72px;height:48px;object-fit:cover;border-radius:6px;border:1px solid rgba(255,255,255,0.15);" />
+                                            </a>
+                                        }
                                     </td>
                                     <td>@item.Location</td>
                                     <td>@item.Level</td>

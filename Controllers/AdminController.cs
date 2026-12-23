@@ -17,7 +17,7 @@ namespace Emergency_R_S.Controllers
         {
             var userId = HttpContext.Session.GetInt32("UserId");
             var role = HttpContext.Session.GetString("Role");
-            return userId != null && role == "Admin";
+            return userId != null && (role == "Admin" || role == "Manager");
             //return true;
         }
         public IActionResult Index(string s)

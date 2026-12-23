@@ -77,10 +77,11 @@ namespace Emergency_R_S.Controllers
             HttpContext.Session.SetString("UserName", user.Name);
             HttpContext.Session.SetString("Role", user.Role);
 
-            if (user.Role == "Admin")
+            if (user.Role == "Admin" || user.Role == "Manager")
             {
                 return RedirectToAction("Index", "Admin");
             }
+           
             else if (user.Role == "Team")
             {
                 return RedirectToAction("Index", "Team");

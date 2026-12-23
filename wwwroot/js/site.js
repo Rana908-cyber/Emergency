@@ -79,7 +79,7 @@
             });
 
             if (tab === 'dashboard') {
-                if (pageTitle) pageTitle.textContent = 'Admin Dashboard';
+                if (pageTitle) pageTitle.textContent = 'Dashboard';
                 if (statsSection) statsSection.style.display = '';
                 emergenciesSection.style.display = '';
                 teamsSection.style.display = '';

@@ -1,0 +1,166 @@
+﻿@using Emergency_R_S.Models
+
+@{
+    Layout = null;
+    var admins = ViewBag.Admins as List<User> ?? new List<User>();
+    var citizens = ViewBag.Citizens as List<User> ?? new List<User>();
+    var userName = (string)(ViewBag.UserName ?? "Manager");
+    var userEmail = (string)(ViewBag.UserEmail ?? "—");
+    var userRole = (string)(ViewBag.UserRole ?? "Manager");
+}
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard | ERS</title>
+    <link rel="stylesheet" href="~/css/site.css">
+    <link rel="stylesheet" href="~/css/dashboard.css">
+</head>
+
+<body>
+    <div class="app-container">
+        <aside class="sidebar">
+            <div class="logo">
+                <span class="plus-icon">+</span>
+                <h1>ERS</h1>
+            </div>
+            <nav class="nav-menu">
+                <a asp-controller="Admin" asp-action="Index" class="nav-link">Dashboard</a>
+                <a asp-controller="Admin" asp-action="Index" class="nav-link">Emergencies</a>
+                <a asp-controller="Admin" asp-action="Index" class="nav-link">Teams</a>
+                <a asp-controller="Manager" asp-action="Index" class="nav-link active">Admins</a>
+            </nav>
+            <div class="user-profile">
+                <div class="user-info" id="openProfileBtn" style="cursor: pointer;">
+                    <strong>@userName</strong>
+                    <small>@userRole</small>
+                </div>
+                <a asp-controller="Auth" asp-action="Logout" class="logout-link">Logout</a>
+            </div>
+        </aside>
+
+        <div class="modal-overlay" id="profileModal">
+            <div class="modal-card">
+                <h2>Profile</h2>
+                <div style="margin: 20px 0; text-align: left;">
+                    <p><strong>Full Name:</strong> @userName</p>
+                    <p><strong>Email:</strong> @userEmail</p>
+                    <p><strong>Role:</strong> @userRole</p>
+                    <p><strong>Status:</strong> Active</p>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-secondary" id="closeProfileBtn">Close</button>
+                </div>
+            </div>
+        </div>
+
+        <main class="main-content">
+            <header class="top-header">
+                <div>
+                    <h2 id="pageTitle">Dashboard</h2>
+                    <p class="welcome-text">Welcome back, @userName</p>
+                </div>
+            </header>
+
+            @if (TempData["Success"] != null)
+            {
+                <div class="card-section" style="border-left: 3px solid #22c55e; margin-bottom: 18px;">
+                    @TempData["Success"]
+                </div>
+            }
+            @if (TempData["Error"] != null)
+            {
+                <div class="card-section" style="border-left: 3px solid #ef4444; margin-bottom: 18px;">
+                    @TempData["Error"]
+                </div>
+            }
+
+            <section class="stats-grid">
+                <div class="stat-card">
+                    <span class="stat-number">@admins.Count</span>
+                    <span class="stat-label">Active Admins</span>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-number">@citizens.Count</span>
+                    <span class="stat-label">Registered Users</span>
+                </div>
+            </section>
+
+            <section class="card-section">
+                <h3>Grant Admin Access</h3>
+
+                @if (citizens.Any())
+                {
+                    <form asp-controller="Manager" asp-action="AddAdmin" method="post" class="search-bar-form">
+                        @Html.AntiForgeryToken()
+                        <select name="userId" class="search-bar-input" required>
+                            <option value="">Select a registered user to grant Admin access...</option>
+                            @foreach (var u in citizens)
+                            {
+                                <option value="@u.Id">@u.Name — @u.Email</option>
+                            }
+                        </select>
+                        <button type="submit" class="btn btn-primary">Grant Access</button>
+                    </form>
+                }
+                else
+                {
+                    <p style="color: var(--text-muted);">No registered users available to promote.</p>
+                }
+            </section>
+
+            <section class="card-section">
+                <h3>Admins</h3>
+
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                           
+                            <th>ADMIN</th>
+                            <th>EMAIL</th>
+                            <th>ROLE</th>
+                            <th>ACTIONS</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (admins.Any())
+                        {
+                            @for (int i = 0; i < admins.Count; i++)
+                            {
+                                <tr>
+                                    <td>@(i + 1)</td>
+                                    <td><strong>@admins[i].Name</strong></td>
+                                    <td>@admins[i].Email</td>
+                                    <td>
+                                        <span class="pill-badge status-in-progress">@admins[i].Role</span>
+                                    </td>
+                                    <td class="actions">
+                                        <form asp-controller="Manager" asp-action="RemoveAdmin" method="post" style="display:inline;"
+                                              onsubmit="return confirm('Revoke Admin access from this user?');">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="id" value="@admins[i].Id" />
+                                            <button type="submit" class="btn-sm btn-danger">Revoke</button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            }
+                        }
+                        else
+                        {
+                            <tr>
+                                <td colspan="5" style="text-align:center; color: var(--text-muted);">No admins found.</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </section>
+        </main>
+    </div>
+
+    <script src="~/js/site.js"></script>
+</body>
+
+</html>
